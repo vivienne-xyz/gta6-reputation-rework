@@ -38,4 +38,7 @@ I am 100% open to changing the mod if anyone brings up a convincing point on any
 ---
 
 ### disclosure thing
-This mod is intended to be used with a copy of the game that you legally own and all that good stuff. No game files are included, this script is just a modification.+
+This mod is intended to be used with a copy of the game that you legally own and all that good stuff. No game files are included, this script is just a modification.
+
+### kofi (i am broke)
+https://ko-fi.com/vpwsoftware
