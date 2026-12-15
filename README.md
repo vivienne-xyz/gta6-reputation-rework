@@ -19,7 +19,7 @@ You need **VISE** to use this mod. The installer in the mod’s folder will inst
 
 Just double click `Install-Mod.bat` and follow the commands. Make sure you point it to whatever runner folder has your executable (`vodka.exe`, `larp.exe`, etc.).
 
-## cool ass tricks
+## cool tricks you can try at home
 If you have VISE installed, you can press **Insert > Self Menu > Criminal Profile** and change it per character. If you want to “retroactively” apply this mod after installing you can adjust this as you think is fair.
 
 In that menu, you can also enable **Lock Profile** which prevents your rep from changing. This is good if you just want to go on a rampage without affecting your story but I prefer to keep the system on for most gameplay.
