@@ -1,0 +1,11 @@
+# OS / Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Runtime logs & local VISE storage
+*.log
+.data/
+
+# Release archives
+*.zip

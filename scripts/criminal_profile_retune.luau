@@ -192,6 +192,11 @@ local cur_temp_cond: number? = nil
 local last_summary = "Ready"
 local active_popup: DeltaPopup? = nil
 
+-- Recent vanilla temperament shift buffer (absorbs pre-death / incapacitation drops
+-- that the game applies a split-second before IS_ENTITY_DEAD flips true).
+local recent_vanilla_delta = 0.0
+local recent_vanilla_time_s = -999.0
+
 local nearby_buf = buffer.create(16 + 32 * 16)
 
 local function log_msg(msg: string)
@@ -207,7 +212,7 @@ local function format_delta(v: number): string
     end
     local is_int = math.abs(v - math.floor(v + 0.5)) < 0.01
     if is_int then
-        local n = math.floor(v + (if v >= 0 then 0.5 else -0.5))
+        local n = math.floor(v + 0.5)
         return if n > 0 then ("+" .. tostring(n)) else tostring(n)
     end
     return if v > 0 then string.format("+%.1f", v) else string.format("%.1f", v)
@@ -274,12 +279,13 @@ local function read_temperament(char_hash: number): (number?, number?, number?)
     return val, lvl, cond
 end
 
-local function write_temperament(new_val: number): boolean
+local function write_temperament(new_val: number): (boolean, number)
+    local clamped = math.clamp(new_val, -100.0, 100.0)
     if not ENABLE_RETUNE or resolved_story_hash == nil then
-        return false
+        return false, clamped
     end
-    local ok = pcall(vise.native.call, "PLAYER::_SET_STORY_CHARACTER_TEMPERAMENT_VALUE", "u32,f32->", resolved_story_hash, new_val)
-    return ok
+    local ok = pcall(vise.native.call, "PLAYER::_SET_STORY_CHARACTER_TEMPERAMENT_VALUE", "u32,f32->", resolved_story_hash, clamped)
+    return ok, clamped
 end
 
 local function is_mission_active(ped_is_mission: boolean): boolean
@@ -451,11 +457,20 @@ local function check_tracked_deaths(player_ped: string)
                         if category ~= "civilian" then
                             show_delta_popup(good_delta, popup_label)
                             if last_temp_val ~= nil then
+                                -- If vanilla already subtracted a drop in the last 0.6s for this
+                                -- exact death blow, restore the pre-drop baseline so we never
+                                -- double-penalize (e.g. -2 vanilla + -5 mod = -7).
+                                local base = last_temp_val
+                                if (elapsed_s - recent_vanilla_time_s) <= 0.6 and math.abs(recent_vanilla_delta) > 0.001 then
+                                    base = last_temp_val - recent_vanilla_delta
+                                    recent_vanilla_delta = 0.0
+                                    recent_vanilla_time_s = -999.0
+                                end
                                 table.insert(pending_kills, {
                                     category = category,
                                     rel_hash = entry.rel_hash,
                                     good_delta = good_delta,
-                                    baseline_val = last_temp_val,
+                                    baseline_val = base,
                                     expires_s = elapsed_s + 0.75,
                                 })
                             end
@@ -482,18 +497,18 @@ local function process_pending_kills(current_val: number)
 
     local target_delta = signed_delta(pk.good_delta)
     local target_val = pk.baseline_val + target_delta
-    local wrote = write_temperament(target_val)
+    local wrote, final_val = write_temperament(target_val)
     if wrote then
-        last_temp_val = target_val
-        cur_temp_val = target_val
+        last_temp_val = final_val
+        cur_temp_val = final_val
         for _, next_pk in ipairs(pending_kills) do
-            next_pk.baseline_val = target_val
+            next_pk.baseline_val = final_val
         end
     end
 
     log_msg(string.format(
         "RETUNE [%s] rel=0x%08X | vanilla=%.2f -> applied=%.2f (val=%.2f, wrote=%s)",
-        pk.category, pk.rel_hash, vanilla_delta, target_delta, target_val, tostring(wrote)
+        pk.category, pk.rel_hash, vanilla_delta, target_delta, final_val, tostring(wrote)
     ))
 end
 
@@ -537,8 +552,13 @@ vise.on_tick(function(dt: number)
             process_pending_kills(tval)
         elseif math.abs(tval - last_temp_val) > 0.0001 then
             local delta = tval - last_temp_val
-            local good_delta = if HIGHER_IS_BETTER then delta else -delta
-            show_delta_popup(good_delta, "PROFILE")
+            -- Ignore huge jumps (> 20) from save loads, respawns, or trainer edits
+            if math.abs(delta) <= 20.0 then
+                recent_vanilla_delta = delta
+                recent_vanilla_time_s = elapsed_s
+                local good_delta = if HIGHER_IS_BETTER then delta else -delta
+                show_delta_popup(good_delta, "PROFILE")
+            end
             log_msg(string.format("VANILLA_DELTA=%.2f -> val=%.2f lvl=%s cond=%s", delta, tval, tostring(tlvl), tostring(tcond)))
             last_temp_val = tval
         end
