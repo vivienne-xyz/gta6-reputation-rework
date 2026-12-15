@@ -1,7 +1,7 @@
 This mod is a rework based on what I think makes logical sense for the reputation system!
 
 ## A summary of the changes:
-- Any events that adjust reputation show a++ popup with the quantity, category, and net change since the emoji thing really doesn’t tell us a whole lot.
+- Any events that adjust reputation show a popup with the quantity, category, and net change since the emoji thing really doesn’t tell us a whole lot.
 - Gang members, cartels, hostile criminals, etc. grant **1 rep** for kills.
 - Killing armed non-enemy/non-law NPCs grants **zero change**.
 - Killing security guards subtracts **2 rep**.
