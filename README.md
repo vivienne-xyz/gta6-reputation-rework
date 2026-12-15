@@ -37,5 +37,10 @@ I am 100% open to changing the mod if anyone brings up a convincing point on any
 
 ---
 
+## known bugs
+yes
+
+---
+
 ### disclosure thing
 This mod is intended to be used with a copy of the game that you legally own and all that good stuff. No game files are included, this script is just a modification.
